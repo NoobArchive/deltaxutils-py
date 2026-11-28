@@ -1,4 +1,8 @@
-import struct, lzma, os, sys, json, argparse
+import argparse
+import json
+import lzma
+import os
+import struct
 
 HEADER = struct.Struct('<4sIIIIII')  # magic, version, dirs, files, usize, csize, propsize
 MAGIC = b'gmz\0'

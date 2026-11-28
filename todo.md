@@ -31,16 +31,23 @@
 261104：已经计划将原始工具更名为 deltaxutils 并作为后端工具迁移到该 repo，GammaRay 作为前端，似乎以下迁移意义不大？
 deltaxutils 准备不再弃用。
 
-- [ ] 把 `common.py`(CCommonFileHead / decode_text)从 `gamma_formats.py` 搬出
-- [ ] 把 `package.py`(.r / filelist / 分片)搬出
-- [ ] 把 `tex.py` 搬出
-- [ ] 把 `models/{ams,ans,anf,glb}.py` 从 `gamma_models.py` 搬出
-- [ ] 把 `ui.py` / `fx.py` / `eqp.py` 搬出
+261128: DeltaXUtils 重构已开始，格式实现移入 `deltaxutils/classes`，旧路径保留 shim。
+
+- [x] `classes/common.py`(CCommonFileHead / decode_text / read_text_any) 261128
+- [x] `classes/package.py`(.r / filelist / 分片) 261128
+- [x] `classes/tex.py`(.tex / ATF / 旧版) 261128
+- [x] `classes/models/{ams,ans,anf,glb}.py` 261128
+- [x] `classes/gui.py` / `eft.py` / `mtr.py` / `eqp.py` 261128
+- [x] `skin_sheet.py` 从 deltaxutils 移到 GammaRay 261128
+- [ ] 把构建侧 `rpack.py` / `texbuild.py` 也移入 `classes`(保留 shim)
+- [ ] 把 `pkg_*` / `gmz_unpack` 移入 `classes`(保留 shim)
+- [ ] `gamma_formats.py` 的 P0 lint(SIM115 / BLE001 / RUF046) 261128 已评估，未批量改
 
 ## 功能
 
 - [ ] `convert --jobs N` 并行(先保证串行正确)
 - [ ] `convert` 输出 manifest.json(输入/输出/失败清单)
+- [x] `convert --ui-json` 导出 gamma2godot `data/gui` JSON 261128
 - [x] 目录封包 + filelist(200 KiB 分组/分片) 261107
 - [x] `pack` 从根 `version.inf` 推断 filelist 版本,并复制 `etc/`、`version.inf` 到输出 261107
 - [x] 输出目录中清理旧的 `filelist_*.r`,避免游戏加载旧表 261107
@@ -51,6 +58,8 @@ deltaxutils 准备不再弃用。
 
 ## 测试
 
+- [x] `gui-json` 213/213（与 gamma2godot JSON 对照） 261128
+- [x] `ruff check src`（pyproject 配置）通过 261128
 - [x] `fl-verify` 636/636 261107
 - [x] `.eft` 754/754 prop 261107
 - [x] `.mtr` 12/12 261107

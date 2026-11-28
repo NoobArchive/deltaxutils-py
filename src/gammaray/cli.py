@@ -11,7 +11,6 @@
 import argparse
 import datetime
 import json
-import os
 import shutil
 import sys
 import tempfile
@@ -20,7 +19,7 @@ import zipfile
 from pathlib import Path
 
 from . import __version__
-from .legacy import gf, gm, LEGACY_DIR
+from .legacy import LEGACY_DIR, gf, gm
 
 DEFAULT_OUT = Path("out")
 
@@ -137,7 +136,7 @@ def _convert_tex(src, tex_out, counts):
         rel = f.relative_to(src)
         try:
             data = f.read_bytes()
-            kind, paths = gf.convert_tex(data, str((tex_out / rel.parent)), f.stem)
+            kind, paths = gf.convert_tex(data, str(tex_out / rel.parent), f.stem)
             counts[kind] = counts.get(kind, 0) + 1
         except Exception as e:
             counts["ERROR"] = counts.get("ERROR", 0) + 1
@@ -183,18 +182,23 @@ def _convert_models(src, out, tex_root, counts, clips=False, fps=30.0,
                 print(f"  [model err] {rel}: {e}")
 
 
-def _convert_ui(src, out, tex_root, counts):
+def _convert_ui(src, out, tex_root, counts, ui_json=False):
     config = src / "config"
     texts = gf.load_gui_dictionary(str(config)) if config.exists() else {}
     gui_dir = src / "gui"
     if not gui_dir.exists():
         return
     for f in sorted(gui_dir.rglob("*.gui")):
-        rel = f.relative_to(src).with_suffix(".png")
-        dst = _out_path(out / "ui" / rel)
+        rel = f.relative_to(src)
+        dst = _out_path(out / "ui" / rel.with_suffix(".png"))
         try:
             g = gf.parse_gui(str(f))
             gf.render_gui(g, str(tex_root), str(dst), texts=texts)
+            if ui_json:
+                jdst = _out_path(out / "ui-json" / (f.stem + ".json"))
+                jdst.write_text(
+                    json.dumps(gf.gui_to_json(g), ensure_ascii=False, indent=1),
+                    encoding="utf-8")
             counts["ui"] = counts.get("ui", 0) + 1
         except Exception as e:
             counts["ui_error"] = counts.get("ui_error", 0) + 1
@@ -259,8 +263,10 @@ def cmd_convert(args):
         _convert_models(src, out, tex_root, counts, args.clips, args.fps,
                         args.orphan_clips)
     if "ui" in only:
-        print("[3/4] gui -> PNG")
-        _convert_ui(src, out, tex_root, counts)
+        print("[3/4] gui -> PNG"
+              + (" + JSON" if getattr(args, "ui_json", False) else ""))
+        _convert_ui(src, out, tex_root, counts,
+                    ui_json=getattr(args, "ui_json", False))
     if "mat" in only:
         print("[4/4] mtr -> JSON")
         _convert_mat(src, out, counts)
@@ -366,6 +372,8 @@ def build_parser():
                    help="同时包含同模型未登记的 <model>_*.anf(如 attack_1)")
     p.add_argument("--fps", type=float, default=30.0,
                    help="动画时间轴帧率(默认 30)")
+    p.add_argument("--ui-json", action="store_true",
+                   help="同时导出 gamma2godot 的 ui-json/<...>.json")
     p.set_defaults(func=cmd_convert)
 
     p = sub.add_parser("prepare", help="PNG -> raw BGRA .tex(可再封包)")

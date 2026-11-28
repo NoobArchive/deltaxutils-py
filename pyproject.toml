@@ -3,6 +3,13 @@ name = "gammaray"
 version = "0.1.0"
 description = "Gamma resource workshop: unpack / convert / pack"
 requires-python = ">=3.10"
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
 dependencies = []
 
 [project.optional-dependencies]
@@ -21,3 +28,11 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+# 先保持低噪声; 逆向大函数/长注释很多, 不把 E501 作为门槛。
+select = ["E4", "E7", "E9", "F"]

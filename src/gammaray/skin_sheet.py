@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """male.eqp 皮肤表 -> 3D 缩略图卡片 / 皮肤选择页模拟图。
 
 依赖: numpy + pillow
@@ -16,7 +15,6 @@
 jingyanhezi=经验盒子, obj_001=金币)。
 """
 import argparse
-import glob
 import io
 import json
 import math
@@ -27,8 +25,11 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import gamma_formats as gf
+if __package__ in (None, ""):
+    # 允许 `python src/gammaray/skin_sheet.py ...`
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from deltaxutils.classes.eqp import parse_eqp_names, parse_eqp_skins  # noqa: E402
 
 
 # ---------------------------------------------------------------- GLB 读取
@@ -244,8 +245,8 @@ def main():
     os.makedirs(thumbs, exist_ok=True)
 
     data = open(args.eqp, "rb").read()
-    parts = gf.parse_eqp_names(data)
-    skins = gf.parse_eqp_skins(data)
+    parts = parse_eqp_names(data)
+    skins = parse_eqp_skins(data)
     print(f"部件 {len(parts)} 个,皮肤 {len(skins)} 个")
 
     pairs = []

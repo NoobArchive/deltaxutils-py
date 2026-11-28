@@ -2,6 +2,11 @@ Metadata-Version: 2.4
 Name: gammaray
 Version: 0.1.0
 Summary: Gamma resource workshop: unpack / convert / pack
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Programming Language :: Python :: 3.13
 Requires-Python: >=3.10
 Provides-Extra: full
 Requires-Dist: pillow; extra == "full"

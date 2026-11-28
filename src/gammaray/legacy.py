@@ -26,7 +26,9 @@ except ImportError:
     if str(_LEGACY) not in sys.path:
         sys.path.insert(0, str(_LEGACY))
 
-    import gamma_formats as gf      # noqa: E402
-    import gamma_models as gm       # noqa: E402
+    import gamma_formats as gf  # noqa: E402
+    import gamma_models as gm  # noqa: E402
 
     LEGACY_DIR = _LEGACY
+
+__all__ = ["LEGACY_DIR", "gf", "gm"]

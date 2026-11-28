@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """把 PNG 等常见图片写成 Gamma `.tex`。
 
 当前只实现 **raw BGRA**(format=3, storage=0, 1 级 mip):

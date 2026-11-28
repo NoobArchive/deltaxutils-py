@@ -33,17 +33,28 @@ def hash_bytes(data: bytes) -> int:
     tail = data[i:]
     v15 = (length + b) & M
     # switch fallthrough semantics
-    if rem >= 11: v15 = (v15 + (tail[10] << 24)) & M
-    if rem >= 10: v15 = (v15 + (tail[9] << 16)) & M
-    if rem >= 9:  v15 = (v15 + (tail[8] << 8)) & M
-    if rem >= 8:  c = (c + (tail[7] << 24)) & M
-    if rem >= 7:  c = (c + (tail[6] << 16)) & M
-    if rem >= 6:  c = (c + (tail[5] << 8)) & M
-    if rem >= 5:  c = (c + tail[4]) & M
-    if rem >= 4:  a = (a + (tail[3] << 24)) & M
-    if rem >= 3:  a = (a + (tail[2] << 16)) & M
-    if rem >= 2:  a = (a + (tail[1] << 8)) & M
-    if rem >= 1:  a = (a + tail[0]) & M
+    if rem >= 11:
+        v15 = (v15 + (tail[10] << 24)) & M
+    if rem >= 10:
+        v15 = (v15 + (tail[9] << 16)) & M
+    if rem >= 9:
+        v15 = (v15 + (tail[8] << 8)) & M
+    if rem >= 8:
+        c = (c + (tail[7] << 24)) & M
+    if rem >= 7:
+        c = (c + (tail[6] << 16)) & M
+    if rem >= 6:
+        c = (c + (tail[5] << 8)) & M
+    if rem >= 5:
+        c = (c + tail[4]) & M
+    if rem >= 4:
+        a = (a + (tail[3] << 24)) & M
+    if rem >= 3:
+        a = (a + (tail[2] << 16)) & M
+    if rem >= 2:
+        a = (a + (tail[1] << 8)) & M
+    if rem >= 1:
+        a = (a + tail[0]) & M
     v16 = ((v15 >> 13) ^ ((a - v15 - c) & M)) & M
     v17 = ((v16 << 8) ^ ((c - v15 - v16) & M)) & M
     v18 = ((v17 >> 13) ^ ((v15 - v17 - v16) & M)) & M
@@ -59,8 +70,10 @@ def hash_path(s: str) -> int:
     out = []
     for ch in s:
         o = ord(ch)
-        if 65 <= o <= 90: o += 32
-        elif o == 92: o = 47
+        if 65 <= o <= 90:
+            o += 32
+        elif o == 92:
+            o = 47
         out.append(o)
     b = b''.join(struct.pack('<H', o) for o in out)
     return hash_bytes(b)

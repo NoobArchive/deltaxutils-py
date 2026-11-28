@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Android Gamma 客户端的热更新缓存。
 
 缓存目录里的文件名是 **percent-encoded URL**,例如::

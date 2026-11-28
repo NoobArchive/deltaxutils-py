@@ -2,7 +2,6 @@ import argparse
 import glob
 import os
 import struct
-import sys
 
 try:
     from . import gamma_formats as gf

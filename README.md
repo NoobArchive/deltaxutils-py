@@ -12,6 +12,13 @@
 
 **有急切的群友迫切需要，故转 public**
 
+## 环境要求
+
+- **Python 3.10+**（`pyproject.toml` 的 `requires-python`；启动时会检查并给出明确错误）。
+- 当前开发/验证使用 Python 3.13；3.10 只作为最低语法/标准库基线。
+- 可选依赖：`pillow`（UI/贴图预览）、`numpy` + `pillow`（皮肤表）、
+  `texture2ddecoder`（ATF/ETC2 解码）。
+
 ```text
 unpack   目录 / .apk            -> out/original(可 -c 顺带转换)
 convert  out/original           -> out/converted
@@ -49,9 +56,13 @@ out/converted/
   tex/     保持原相对路径
   models/  role/mod/*.glb, fx/mod/*.glb
   ui/      gui/**/*.png
+  ui-json/ <name>.json        (convert --ui-json)
   mat/     mat/*.json
   fx/      cfg/*.json (--only fx)
 ```
+
+`--ui-json` 导出 gamma2godot 的 `data/gui/<name>.json` 模型,
+详见 [`docs/GUI-JSON.md`](docs/GUI-JSON.md)。
 
 ## 命令
 

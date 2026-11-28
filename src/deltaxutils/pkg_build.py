@@ -1,4 +1,6 @@
-import struct, os, sys
+import os
+import struct
+
 try:
     from .gammahash import hash_path
 except ImportError:

@@ -2,13 +2,26 @@
 
 当前还没有正式的发布版本号规则，暂时以时间安排。
 
-## 2026-11-07
+## 261128
+
+- 代码重构:格式实现移入 `deltaxutils/classes`(`common` / `imaging` /
+  `tex` / `package` / `eqp` / `gui` / `eft` / `mtr` / `models`)，
+  `gamma_formats.py`、`gamma_models.py` 只保留兼容 re-export。
+- 最低 Python 版本明确为 **3.10**(`pyproject.toml` + 导入时检查）。
+- `skin_sheet.py` 从 `deltaxutils` 移到 `gammaray`。
+- 新增 `gui-json` / `gammaray convert --ui-json`，导出 gamma2godot
+  的 `data/gui/*.json` 模型(213/213 字段验证)。
+
+## 261120
 
 - `gammaray unpack`:直接接受目录或 `.apk`;自动寻找 `filelist_*.r`;
   `-c [目录]` 解包后顺带转换;**热更新 cache 目录自动展开**
   (percent-encoded `%F2` 文件名,按 `/data/` 后的路径)。
 - 默认输出改为**目标旁边的 `out/`**,不再依赖当前工作目录
   (`unpack`、`convert`、`prepare`、`pack` 均如此)。
+
+## 261107
+
 - `gammaray convert`:默认 `out/original` → `out/converted`;
   `--only tex,models,ui,mat,fx`。
 - `gammaray prepare`:PNG/JPEG/BMP → raw BGRA `.tex`(`format=3`,1 mip);

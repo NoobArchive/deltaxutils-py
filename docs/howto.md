@@ -1,8 +1,11 @@
 # 如何进行某特定操作？
 
 > 所有命令默认在 `gammaray-py/` 下执行。`GammaRay` 是统一入口;
-> 需要单步排查时再直接调用 `deltaxutils/gamma_formats.py`。
+> 需要单步排查时用 `python src\deltaxutils\gamma_formats.py ...`
+> (或先 `$env:PYTHONPATH="src"` 再 `python -m deltaxutils.classes.cli_formats ...`)。
 > **默认输出在目标旁边的 `out/`**,与当前工作目录无关。
+>
+> 环境要求:**Python 3.10+**;`python gammaray.py info` 可确认版本。
 
 ## 解包目录
 
@@ -114,23 +117,40 @@ filelist 的 `size` 是旧 `.r` 长度,详见
 ## 校验 filelist / 包
 
 ```powershell
-python gamma_formats.py fl-verify <assets> --filelist filelist_1.3.3.4.7.r
-python gamma_formats.py fl-list <assets>/filelist_1.3.3.4.7.r -n 20
+python src\deltaxutils\gamma_formats.py fl-verify <assets> --filelist filelist_1.3.3.4.7.r
+python src\deltaxutils\gamma_formats.py fl-list <assets>/filelist_1.3.3.4.7.r -n 20
 ```
 
 ## 单个格式
 
 ```powershell
-python gamma_formats.py tex-info x.tex
-python gamma_formats.py tex-batch <目录> <输出目录>
-python gamma_formats.py gui-render x.gui out.png --tex-root <png根> --no-widget-bg
-python gamma_formats.py gui-batch <gui目录> <输出目录> --tex-root <png根>
-python gamma_formats.py eft-info x.eft --units --json x.json
-python gamma_formats.py mtr-info x.mtr --json x.json
-python gamma_formats.py eqp role/dress/male.eqp --json male.json
-python gamma_formats.py skins config/resource/equip.txt --json skins.json
-python gamma_models.py ams2glb x.ams out.glb --tex-root <png根> --ani-root <ani目录>
+python src\deltaxutils\gamma_formats.py tex-info x.tex
+python src\deltaxutils\gamma_formats.py tex-batch <目录> <输出目录>
+python src\deltaxutils\gamma_formats.py gui-render x.gui out.png --tex-root <png根> --no-widget-bg
+python src\deltaxutils\gamma_formats.py gui-batch <gui目录> <输出目录> --tex-root <png根>
+python src\deltaxutils\gamma_formats.py eft-info x.eft --units --json x.json
+python src\deltaxutils\gamma_formats.py mtr-info x.mtr --json x.json
+python src\deltaxutils\gamma_formats.py eqp role/dress/male.eqp --json male.json
+python src\deltaxutils\gamma_formats.py skins config/resource/equip.txt --json skins.json
+python src\deltaxutils\gamma_models.py ams2glb x.ams out.glb --tex-root <png根> --ani-root <ani目录>
 ```
+
+## UI 导出为 Godot JSON
+
+```powershell
+# 单个 .gui
+python src\deltaxutils\gamma_formats.py gui-json x.gui out.json
+
+# 整个目录
+python src\deltaxutils\gamma_formats.py gui-json <gui/cfg> <out目录>
+
+# 和 PNG 一起转换
+python gammaray.py convert <original> --only ui --ui-json
+# -> converted/ui/**/*.png + converted/ui-json/<name>.json
+```
+
+字段与 gamma2godot `data/gui/*.json` 一致；接法见
+[`GUI-JSON.md`](GUI-JSON.md)。
 
 ## UI 透明背景
 

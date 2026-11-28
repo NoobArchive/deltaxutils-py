@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """把一个目录封成 Gamma `.r` 包,并生成 `filelist_<version>.r`。
 
 规则(与游戏客户端的本地读取一致):
