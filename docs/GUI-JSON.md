@@ -119,5 +119,7 @@ base_fields 差异=991 项,全部是负坐标:
 - 把 JSON 导出接进 `gammaray` 的通用 `convert` 已可用（`--ui-json`）；
 - 若要做独立预览器，最小方案是复用对方 `gui_runtime.gd` + `gui_widgets.gd`，
   我们只负责产出 JSON 和扁平化贴图；
+- **对方运行时的文本层仍有已知问题**（`#c(...)` 链接、`#Y`、`#R`、`#u`、
+  `#f`、`#e`），详见 [`GUI-RUNTIME-AUDIT.md`](GUI-RUNTIME-AUDIT.md)；
 - 尚未覆盖：`.gui` 的 group/九宫格语义已原样保留，但 Godot 端如何消费由对方
   的 `gui_draw.gd` 决定，我们不在导出阶段做二次解释。
