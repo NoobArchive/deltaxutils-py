@@ -233,10 +233,11 @@ print(w._parse_rich_segments("#u#c(joinroom 1 123)队伍邀请#c()"))
 ```
 
 
-## 5. 2026-11-30 本地修复（Fork 未提交）
+## 5. 2026-11-30 本地修复（Fork 已提交 `9e662b7`）
 
 在 `D:\DevToEnd\26a_rhythmpaintersgodot\rhythmpainters` 做了两处代码修改，
-仅动 `fsj-orig/scripts/gui_draw.gd` / `gui_widgets.gd`，未提交：
+提交 `9e662b7 fix(gui): correct image alpha and rich text layout`，
+仅动 `fsj-orig/scripts/gui_draw.gd` / `gui_widgets.gd`。
 
 ### 5.1 图像 alpha / 饱和度
 
