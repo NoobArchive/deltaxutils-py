@@ -3,7 +3,30 @@
 > 审计对象：`D:\DevToEnd\26a_rhythmpaintersgodot\rhythmpainters\fsj-orig`
 > 运行时：Godot 4.7.2
 > 数据：`_agent-sandbox/gx_dump`（粉刷匠 1.3.3.4.7）
-> 结论：**JSON 结构解析基本正确，问题集中在文本层（富文本标签/字典/字体）**。
+> 结论：**JSON 结构解析基本正确，问题集中在文本层和图像颜色状态。**
+
+## 0. 2026-11-30 复测：三张截图对应的根因
+
+这一轮用最新 `fsj-orig` + Godot 4.7.2 实跑，并对照原版截图：
+
+1. **整屏黄/暗滤镜**不是 UI 风格，而是 `gui_draw.gd` 把图像状态的
+   `param_0x24_raw_u8`（alpha）当成“饱和度百分比”：
+   - 普通状态 `alpha=255` → `saturation=2.55`，所有图被强制加饱和；
+   - `fs_jm001` 全屏遮罩 `alpha=0`、`color_or_flags_u32=0xE0000000`，
+     本应完全透明，却因为 alpha 没参与乘法而画成深色全屏遮罩。
+   实测 `GuiDraw.decode_image()`：`a=255 -> sat=2.55`，`a=0 -> sat=0`。
+2. **“距离本赛季结束”提前换行 + 数字没放大**：
+   - `#f80` 没有应用，数字仍是窗口字号 55；
+   - `_draw_rich_text` 用 `size.x - 8.0` 作为换行宽度；该窗口宽 387，
+     7 个 55px 汉字正好 385，被 379 的阈值挤成两行。
+3. **下方说明文本被居中**：`900009cd` 的 style 是 `0x65000000`
+   （水平/垂直居中），但原版 `CGRichWnd` 文本默认左/上，`#P*` 才改对齐；
+   对方把普通窗口的 style 直接套给了 rich text。
+4. **长文本溢出且不能滚动**：`CGRichWnd` 的滚动上限只统计子 Control，
+   富文本本身的高度没有计入；`_draw_rich_text` 也没有应用 `scroll_y`，
+   且 `clip_contents` 对 rich 为 false。金币规则/EULA 长文因此越界。
+
+下面第 2 节保留逐标签审计；第 5 节记录本轮已落地的修复。
 
 ## 1. 结构层：没有发现系统性错误
 
@@ -195,3 +218,50 @@ print(w._parse_rich_segments("超过了世界上#Y85.12%#n的玩家！"))
 print(w._parse_rich_segments("啊哦，你被#R%s#n击杀了!"))
 print(w._parse_rich_segments("#u#c(joinroom 1 123)队伍邀请#c()"))
 ```
+
+
+## 5. 2026-11-30 本地修复（Fork 未提交）
+
+在 `D:\DevToEnd\26a_rhythmpaintersgodot\rhythmpainters` 做了两处代码修改，
+仅动 `fsj-orig/scripts/gui_draw.gd` / `gui_widgets.gd`，未提交：
+
+### 5.1 图像 alpha / 饱和度
+
+- `decode_image()` 不再把 `param_0x24_raw_u8` 当饱和度、`param_0x28_raw_i8`
+  当色相；改为读取真正的 alpha，并只在 JSON 显式提供 `saturation` / `hue`
+  时使用；
+- `build_rect_commands()` 把状态 alpha 乘进 `color_or_flags_u32` 的 alpha；
+  `alpha=0` 的全屏 `fs_jm001` 遮罩现在会正确丢弃。
+
+### 5.2 富文本
+
+- 重写 `_parse_rich_segments()`：支持 `#R/#G/#B/#Y/#K/#W/#A/#M/#N/#V`、
+  `#cRRGGBB(AA)`、`#c(...)` / `#c()`、`#e`、`#f`（最多两位）、`#P0..8`、
+  `#u`、`#b`、`#{/#}`、`##`；
+- 新布局 `_layout_rich_text()`：按 run 的字号计算宽度/行高；
+- `_draw_rich_text()`：按 `#P` 对齐，`CGRichWnd` 默认左/上；
+  换行宽度改为 `size.x - 2`；按 `scroll_y` 偏移并裁掉不可见行；
+- `get_vertical_scroll_max()` 把富文本总高度计入；`CGRichWnd`
+  的 `clip_contents` 打开；
+- `#u` 画下划线；`#e` 作为描边色；`#c(...)` 注册为 `rich_links`。
+
+### 5.3 验证
+
+用 Godot 4.7.2 直接渲染 `fsj_saijijieshutips`：
+
+- 标题/正文不再有黄/暗滤镜；
+- “距离本赛季结束”恢复一行；
+- `%d` 占位符按 `#f80` 放大（静态 JSON 没有 Lua 替换，所以显示 `%d`）；
+- 下方说明恢复左对齐。
+
+用 `fsj_jinbitishi` 的长文本验证：
+
+```text
+CGRichWnd 940x418, 文本 15 行 / 510px
+scroll_max = 92
+set_scroll_vertical_pos(60) -> 文本随 scroll_y 上移，越界行被裁掉
+```
+
+截图：`_agent-sandbox` 外的临时目录
+`C:\Users\Mizukoud\AppData\Local\Temp\opencode\gammaray_refactor\shot.png`
+（倒计时）与 `shot2.png`（长文本滚动）。
