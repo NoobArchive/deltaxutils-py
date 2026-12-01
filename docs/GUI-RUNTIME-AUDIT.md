@@ -9,19 +9,23 @@
 
 这一轮用最新 `fsj-orig` + Godot 4.7.2 实跑，并对照原版截图：
 
-1. **整屏黄/暗滤镜**不是 UI 风格，而是 `gui_draw.gd` 把图像状态的
-   `param_0x24_raw_u8`（alpha）当成“饱和度百分比”：
+1. **整屏黄/暗滤镜**的根因是 `gui_draw.gd` 把图像状态的
+   `param_0x24_raw_u8` 当成“饱和度百分比”：
    - 普通状态 `alpha=255` → `saturation=2.55`，所有图被强制加饱和；
    - `fs_jm001` 全屏遮罩 `alpha=0`、`color_or_flags_u32=0xE0000000`，
      本应完全透明，却因为 alpha 没参与乘法而画成深色全屏遮罩。
-   实测 `GuiDraw.decode_image()`：`a=255 -> sat=2.55`，`a=0 -> sat=0`。
+   该字节实际是 **alpha，但只在 `u[1] & 1` 时作为透明度使用**；
+   像 `fsj_zjm` HUD 顶栏这种 `u[1]=8, alpha=0` 的图，仍应靠
+   `color_or_flags_u32` 的 alpha（如 `0x27363636`）显示。
+   第一版无条件乘 alpha 会把这些 HUD/赛事背景抹掉，最终按 `u[1] bit0` 门控。
 2. **“距离本赛季结束”提前换行 + 数字没放大**：
    - `#f80` 没有应用，数字仍是窗口字号 55；
    - `_draw_rich_text` 用 `size.x - 8.0` 作为换行宽度；该窗口宽 387，
      7 个 55px 汉字正好 385，被 379 的阈值挤成两行。
-3. **下方说明文本被居中**：`900009cd` 的 style 是 `0x65000000`
-   （水平/垂直居中），但原版 `CGRichWnd` 文本默认左/上，`#P*` 才改对齐；
-   对方把普通窗口的 style 直接套给了 rich text。
+3. **下方说明文本的对齐**：`900009cd` 的 style 是 `0x65000000`
+   （水平/垂直居中），原版/正确行为就是居中；`#P*` 只覆盖对齐位。
+   我们第一版误把它改成左/上，已恢复“默认沿用窗口 style”；
+   `900009cf` 的 `#P3` 则覆盖为左/垂直中。
 4. **长文本溢出且不能滚动**：`CGRichWnd` 的滚动上限只统计子 Control，
    富文本本身的高度没有计入；`_draw_rich_text` 也没有应用 `scroll_y`，
    且 `clip_contents` 对 rich 为 false。金币规则/EULA 长文因此越界。
@@ -179,20 +183,18 @@ Godot 实测：
 ### 2.7 `#P` 是对齐，且 `CGRichWnd` 默认不是窗口 style
 
 `#P0`…`#P8` 共 9 条，按 `text-and-formatting.md` 映射到
-`0x08000000`…`0x02000000` 的对齐位。对方完全忽略 `#P`，
-并且把普通窗口的 `style_flags`（如 `0x65000000` = 水平/垂直居中）
-直接套给 `CGRichWnd`。
+`0x08000000`…`0x02000000` 的对齐位。对方完全忽略 `#P`。
 
-实测 `fsj_saijijieshutips` 的下方说明 `900009cd`：
+`CGRichWnd` 默认**沿用窗口 `style_flags`**（例如 `0x65000000` =
+水平/垂直居中），`#P` 只覆盖对齐部分，不是把默认改成左/上。
+实测 `fsj_saijijieshutips`：
 
 ```text
-style = 0x65000000 (center/center)
-原版: 左对齐
-对方: 居中
+900009cd  style=0x65000000  无 #P  -> 居中（原版一致）
+900009cf  style=0x60000000  #P3   -> 左/垂直中
 ```
 
-原版 `CGRichWnd` 文本默认左/上，只有 `#P*` 才改对齐。
-倒计时 `900009cf` 的 `#P3`（左/垂直中）也因此没有生效。
+第一版把 rich text 默认改成左/上，导致 900009cd 偏离原版；已恢复。
 
 ### 2.8 字典解码：已检查，没有 BOM 问题
 
@@ -209,8 +211,8 @@ style = 0x65000000 (center/center)
 2. **P1**：`#fNN` 按 run 设置字号；`#eRRGGBBAA` 作为描边色传入
    `_draw_text_line()`。
 3. **P2**：`#u` 记录下划线并在 run 下画线；链接文本默认下划线。
-4. **P1**：`#P0..8` 按表格改对齐；`CGRichWnd` 默认左/上，
-   不要直接套窗口 `style_flags`；清理未使用的 `#l[]`/`#h{}` 分支。
+4. **P1**：`#P0..8` 按表格改对齐；`CGRichWnd` 默认沿用窗口 style，
+   `#P` 只覆盖对齐位；清理未使用的 `#l[]`/`#h{}` 分支。
 5. 加最小回归：用 Godot headless 调 `_parse_rich_segments()`，
    断言上面 6 组标签不残留、链接能注册、字号/描边/对齐字段正确。
 
@@ -233,19 +235,21 @@ print(w._parse_rich_segments("#u#c(joinroom 1 123)队伍邀请#c()"))
 ```
 
 
-## 5. 2026-11-30 本地修复（Fork 已提交 `9e662b7`）
+## 5. 2026-11-30 本地修复（Fork 已提交 `81f2e88`）
 
 在 `D:\DevToEnd\26a_rhythmpaintersgodot\rhythmpainters` 做了两处代码修改，
-提交 `9e662b7 fix(gui): correct image alpha and rich text layout`，
+提交 `81f2e88 fix(gui): gate image alpha and preserve rich text alignment`，
 仅动 `fsj-orig/scripts/gui_draw.gd` / `gui_widgets.gd`。
 
 ### 5.1 图像 alpha / 饱和度
 
 - `decode_image()` 不再把 `param_0x24_raw_u8` 当饱和度、`param_0x28_raw_i8`
-  当色相；改为读取真正的 alpha，并只在 JSON 显式提供 `saturation` / `hue`
-  时使用；
-- `build_rect_commands()` 把状态 alpha 乘进 `color_or_flags_u32` 的 alpha；
-  `alpha=0` 的全屏 `fs_jm001` 遮罩现在会正确丢弃。
+  当色相；只在 JSON 显式提供 `saturation` / `hue` 时使用；
+- `param_0x24_raw_u8` 作为 alpha **仅当 `u[1] & 1` 时**乘进
+  `color_or_flags_u32` 的 alpha：
+  - `fs_jm001`（`u1=1, alpha=0`）全屏遮罩正确丢弃；
+  - `fsj_zjm` HUD 顶栏（`u1=8, alpha=0, k=0x27363636`）仍按 `k` 显示；
+  - 赛事/HUD 背景不会再被无条件 alpha 乘没。
 
 ### 5.2 富文本
 
@@ -253,7 +257,7 @@ print(w._parse_rich_segments("#u#c(joinroom 1 123)队伍邀请#c()"))
   `#cRRGGBB(AA)`、`#c(...)` / `#c()`、`#e`、`#f`（最多两位）、`#P0..8`、
   `#u`、`#b`、`#{/#}`、`##`；
 - 新布局 `_layout_rich_text()`：按 run 的字号计算宽度/行高；
-- `_draw_rich_text()`：按 `#P` 对齐，`CGRichWnd` 默认左/上；
+- `_draw_rich_text()`：默认沿用窗口 `style_flags`，`#P` 只覆盖对齐位；
   换行宽度改为 `size.x - 2`；按 `scroll_y` 偏移并裁掉不可见行；
 - `get_vertical_scroll_max()` 把富文本总高度计入；`CGRichWnd`
   的 `clip_contents` 打开；
@@ -266,7 +270,7 @@ print(w._parse_rich_segments("#u#c(joinroom 1 123)队伍邀请#c()"))
 - 标题/正文不再有黄/暗滤镜；
 - “距离本赛季结束”恢复一行；
 - `%d` 占位符按 `#f80` 放大（静态 JSON 没有 Lua 替换，所以显示 `%d`）；
-- 下方说明恢复左对齐。
+- 下方说明保持 `style=0x65000000` 的居中（与原版一致）。
 
 用 `fsj_jinbitishi` 的长文本验证：
 
