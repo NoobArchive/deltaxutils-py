@@ -235,10 +235,11 @@ print(w._parse_rich_segments("#u#c(joinroom 1 123)队伍邀请#c()"))
 ```
 
 
-## 5. 2026-11-30 本地修复（Fork 已提交 `81f2e88`）
+## 5. 2026-12-04 本地修复（Fork 已提交 `deb846a`，主逻辑 `81f2e88`）
 
 在 `D:\DevToEnd\26a_rhythmpaintersgodot\rhythmpainters` 做了两处代码修改，
-提交 `81f2e88 fix(gui): gate image alpha and preserve rich text alignment`，
+提交 `deb846a fix(gui): resolve merge duplicates and keep rich text clipping`
+（主逻辑来自 `81f2e88 fix(gui): gate image alpha and preserve rich text alignment`），
 仅动 `fsj-orig/scripts/gui_draw.gd` / `gui_widgets.gd`。
 
 ### 5.1 图像 alpha / 饱和度
